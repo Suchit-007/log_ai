@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ULPF — Threat Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#060a13;--bg2:#0c1220;--bg3:#111a2e;--bg4:#182040;
+  --border:#1a2744;--border2:#243352;
+  --text:#e2e8f0;--text2:#8494b2;--text3:#4a5a7a;
+  --cyan:#00e5ff;--cyan-dim:rgba(0,229,255,0.12);
+  --red:#ff4757;--red-dim:rgba(255,71,87,0.12);
+  --amber:#ffb300;--amber-dim:rgba(255,179,0,0.12);
+  --green:#00e676;--green-dim:rgba(0,230,118,0.12);
+  --purple:#7c4dff;--purple-dim:rgba(124,77,255,0.12);
+  --blue:#448aff;--blue-dim:rgba(68,138,255,0.12);
+  --pink:#ff4081;
+  --font:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono','SF Mono',monospace;
+  --radius:10px;
+  --shadow:0 1px 3px rgba(0,0,0,0.4),0 8px 24px rgba(0,0,0,0.2);
+}
+html{font-size:14px;-webkit-font-smoothing:antialiased}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.55;overflow-x:hidden}
+
+/* HEADER */
+.topbar{position:sticky;top:0;z-index:100;background:rgba(6,10,19,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);height:52px;display:flex;align-items:center;padding:0 24px;gap:20px}
+.topbar .logo{font-family:var(--mono);font-weight:700;font-size:0.9rem;color:var(--cyan);letter-spacing:-0.02em;white-space:nowrap}
+.topbar .logo span{color:var(--text3);font-weight:400}
+.topbar nav{display:flex;gap:2px}
+.topbar nav button{background:none;border:none;color:var(--text3);font-family:var(--font);font-size:0.8rem;font-weight:500;padding:8px 14px;border-radius:6px;cursor:pointer;transition:all .15s}
+.topbar nav button:hover{color:var(--text);background:rgba(255,255,255,0.04)}
+.topbar nav button.on{color:var(--cyan);background:var(--cyan-dim)}
+.topbar .live{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:0.72rem;color:var(--green);font-family:var(--mono);font-weight:500}
+.topbar .live::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);animation:livePulse 2s infinite}
+@keyframes livePulse{0%,100%{box-shadow:0 0 0 0 rgba(0,230,118,0.4)}50%{box-shadow:0 0 0 4px rgba(0,230,118,0)}}
+
+/* LAYOUT */
+.page{padding:20px 24px;max-width:1400px;margin:0 auto}
+.row{display:grid;gap:14px;margin-bottom:14px}
+
+/* STAT CARDS */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden}
+.stat::after{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat.c-cyan::after{background:var(--cyan)}.stat.c-red::after{background:var(--red)}.stat.c-amber::after{background:var(--amber)}.stat.c-green::after{background:var(--green)}.stat.c-purple::after{background:var(--purple)}
+.stat .val{font-family:var(--mono);font-size:1.7rem;font-weight:700;line-height:1.1}
+.stat .lbl{font-size:0.68rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-top:3px;font-weight:500}
+
+/* THREAT RING (signature element) */
+.ring-wrap{display:flex;align-items:center;justify-content:center;padding:12px}
+.ring-svg{width:120px;height:120px}
+.ring-bg{fill:none;stroke:var(--border);stroke-width:6}
+.ring-fg{fill:none;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1s ease,stroke 0.5s ease}
+.ring-label{font-family:var(--mono);font-size:1.4rem;font-weight:700;fill:var(--text)}
+.ring-sub{font-size:0.65rem;fill:var(--text3);text-transform:uppercase;letter-spacing:0.08em}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.card-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.card-head .ico{font-size:0.9rem}
+.card-head h3{font-size:0.78rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.06em}
+.card-body{padding:16px 18px}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:0.78rem}
+.tbl th{background:var(--bg3);padding:9px 14px;text-align:left;font-weight:600;color:var(--text3);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;position:sticky;top:0}
+.tbl td{padding:8px 14px;border-top:1px solid rgba(26,39,68,0.6);color:var(--text2)}
+.tbl tr:hover td{background:rgba(0,229,255,0.02)}
+.tbl-scroll{max-height:360px;overflow-y:auto}
+
+/* BADGES */
+.b{display:inline-block;padding:2px 8px;border-radius:4px;font-size:0.68rem;font-weight:600;font-family:var(--mono)}
+.b-hi{background:var(--red-dim);color:var(--red)}.b-md{background:var(--amber-dim);color:var(--amber)}.b-lo{background:var(--green-dim);color:var(--green)}.b-info{background:var(--blue-dim);color:var(--blue)}
+
+/* ALERT LIST */
+.al{list-style:none}
+.al li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(26,39,68,0.5);font-size:0.78rem}
+.al li:last-child{border:none}
+.al .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.al .t{font-family:var(--mono);font-size:0.68rem;color:var(--text3);min-width:52px}
+.al .msg{color:var(--text2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.al .tech{font-family:var(--mono);font-size:0.68rem;color:var(--cyan)}
+
+/* GEO PILLS */
+.geo-pills{display:flex;flex-wrap:wrap;gap:6px}
+.geo-pill{display:flex;align-items:center;gap:5px;padding:5px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;font-size:0.72rem;color:var(--text2)}
+.geo-pill .flag{font-size:0.85rem}
+.geo-pill .cnt{font-family:var(--mono);font-weight:600;color:var(--text)}
+
+/* MITRE */
+.mitre-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.mitre-c{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:8px 10px;transition:border-color .15s}
+.mitre-c:hover{border-color:var(--cyan)}
+.mitre-c .id{font-family:var(--mono);font-size:0.72rem;font-weight:600;color:var(--cyan)}
+.mitre-c .ct{font-size:0.65rem;color:var(--text3);margin-top:2px}
+
+/* INGEST */
+.ingest-box{display:flex;gap:10px;align-items:stretch}
+.ingest-box textarea{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;color:var(--text);font-family:var(--mono);font-size:0.78rem;resize:vertical;min-height:64px;line-height:1.6}
+.ingest-box textarea:focus{outline:none;border-color:var(--cyan)}
+.ingest-box textarea::placeholder{color:var(--text3)}
+.btn{background:var(--cyan);color:#000;border:none;border-radius:8px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:0.78rem;font-family:var(--font);transition:all .15s;white-space:nowrap}
+.btn:hover{filter:brightness(1.1)}.btn:active{transform:scale(0.97)}
+.btn-purple{background:var(--purple)}
+.ingest-r{margin-top:8px;padding:10px 14px;background:var(--bg);border-radius:8px;font-family:var(--mono);font-size:0.75rem;display:none;line-height:1.6}
+.ingest-r.ok{color:var(--green);border:1px solid rgba(0,230,118,0.15)}.ingest-r.err{color:var(--red);border:1px solid rgba(255,71,87,0.15)}
+
+/* GRID LAYOUTS */
+.g2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.g2e{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.g2,.g2e,.g3{grid-template-columns:1fr}}
+@media(max-width:600px){.stats{grid-template-columns:1fr}.topbar{flex-wrap:wrap;height:auto;padding:8px 16px;gap:8px}.ingest-box{flex-direction:column}}
+
+/* SCROLL */
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">ULPF<span> // threat intel</span></div>
+  <nav>
+    <button class="on" onclick="tab('dash')">Overview</button>
+    <button onclick="tab('events')">Events</button>
+    <button onclick="tab('ingest')">Ingest</button>
+  </nav>
+  <div class="live">LIVE</div>
+</div>
+
+<div class="page">
+
+<!-- ===== OVERVIEW ===== -->
+<div id="v-dash">
+  <div class="stats">
+    <div class="stat c-cyan"><div class="val" style="color:var(--cyan)" id="s-total">—</div><div class="lbl">Events Ingested</div></div>
+    <div class="stat c-red"><div class="val" style="color:var(--red)" id="s-high">—</div><div class="lbl">High Threat</div></div>
+    <div class="stat c-amber"><div class="val" style="color:var(--amber)" id="s-med">—</div><div class="lbl">Medium</div></div>
+    <div class="stat c-green"><div class="val" style="color:var(--green)" id="s-clean">—</div><div class="lbl">Clean</div></div>
+    <div class="stat c-purple"><div class="val" style="color:var(--purple)" id="s-chain">—</div><div class="lbl">Audit Blocks</div></div>
+  </div>
+
+  <div class="g2">
+    <!-- Left: Charts + Alerts -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-head"><span class="ico">📊</span><h3>Threat Distribution</h3></div>
+        <div class="card-body" style="height:160px"><canvas id="c-threat"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="ico">🚨</span><h3>Recent Alerts</h3></div>
+        <div class="card-body" style="padding:8px 18px"><ul class="al" id="alert-list"></ul></div>
+      </div>
+    </div>
+
+    <!-- Right: Ring + MITRE + Geo -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="card-head"><span class="ico">🎯</span><h3>Threat Score</h3></div>
+        <div class="card-body">
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 120 120">
+              <circle class="ring-bg" cx="60" cy="60" r="50"/>
+              <circle class="ring-fg" id="ring" cx="60" cy="60" r="50" stroke="var(--cyan)" stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"/>
+              <text class="ring-label" x="60" y="58" text-anchor="middle" id="ring-val">0</text>
+              <text class="ring-sub" x="60" y="74" text-anchor="middle">AVG SCORE</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="ico">🗺️</span><h3>Source Locations</h3></div>
+        <div class="card-body"><div class="geo-pills" id="geo-pills"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="ico">🎯</span><h3>MITRE ATT&CK</h3></div>
+        <div class="card-body"><div class="mitre-g" id="mitre-g"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EVENTS ===== -->
+<div id="v-events" style="display:none">
+  <div class="card">
+    <div class="card-head"><span class="ico">📋</span><h3>All Events</h3></div>
+    <div class="tbl-scroll">
+      <table class="tbl">
+        <thead><tr><th>Time</th><th>Source</th><th>Source IP</th><th>Location</th><th>Dest</th><th>Action</th><th>Score</th><th>MITRE</th></tr></thead>
+        <tbody id="evt-tb"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== INGEST ===== -->
+<div id="v-ingest" style="display:none">
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-head"><span class="ico">⚡</span><h3>Ingest Log Event</h3></div>
+    <div class="card-body">
+      <div class="ingest-box">
+        <textarea id="log-in" placeholder="Paste any log line...&#10;Syslog, JSON, CSV, Nginx, Apache, Windows Events, AWS CloudTrail"></textarea>
+        <button class="btn" onclick="doIngest()">Ingest</button>
+      </div>
+      <div class="ingest-r" id="ingest-r"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><span class="ico">📦</span><h3>Generate Demo Data</h3></div>
+    <div class="card-body">
+      <p style="color:var(--text3);font-size:0.8rem;margin-bottom:10px">Ingest 200 realistic events across all source types</p>
+      <button class="btn btn-purple" onclick="doBatch()">Generate & Ingest</button>
+      <div class="ingest-r" id="batch-r"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /page -->
+
+<script>
+const A='';let cur='dash';
+function tab(t){
+  document.querySelectorAll('[id^="v-"]').forEach(e=>e.style.display='none');
+  document.getElementById('v-'+t).style.display='';
+  document.querySelectorAll('.topbar nav button').forEach(b=>b.classList.remove('on'));
+  document.querySelector(`.topbar nav button[onclick="tab('${t}')"]`).classList.add('on');
+  cur=t;
+  if(t==='events')loadEvents();
+}
+
+// ===== DASHBOARD =====
+async function loadDash(){
+  try{
+    const r=await fetch(`${A}/api/v1/dashboard`);const d=await r.json();
+    const s=d.threat_stats;
+    document.getElementById('s-total').textContent=s.total;
+    document.getElementById('s-high').textContent=s.high;
+    document.getElementById('s-med').textContent=s.medium;
+    document.getElementById('s-clean').textContent=s.clean+s.low;
+    document.getElementById('s-chain').textContent=d.audit_chain.total_blocks;
+
+    // Threat ring
+    const avg=s.total?Math.round(((s.high*80+s.medium*50+s.low*20+s.clean*5)/Math.max(s.total,1))):0;
+    const circ=314;const off=circ-(avg/100)*circ;
+    const ring=document.getElementById('ring');
+    ring.style.strokeDashoffset=off;
+    ring.style.stroke=avg>=70?'var(--red)':avg>=40?'var(--amber)':'var(--cyan)';
+    document.getElementById('ring-val').textContent=avg;
+
+    // Alerts
+    const al=document.getElementById('alert-list');
+    al.innerHTML=d.recent_alerts.length?d.recent_alerts.map(a=>{
+      const c=a.threat_score>=70?'var(--red)':a.threat_score>=40?'var(--amber)':'var(--green)';
+      return`<li><div class="dot" style="background:${c}"></div><span class="t">${new Date(a.timestamp).toLocaleTimeString()}</span><span class="msg">${a.source_ip||'?'} — ${a.event_action||'event'}</span><span class="tech">${a.mitre_technique||''}</span></li>`;
+    }).join(''):'<li style="color:var(--text3);padding:12px 0;font-size:0.8rem">No alerts yet — events will appear as they are ingested</li>';
+
+    // Geo
+    const gp=document.getElementById('geo-pills');
+    const geoCount={};
+    (d.recent_alerts||[]).forEach(a=>{if(a.source_ip){const g=getGeoBucket(a.source_ip);geoCount[g]=(geoCount[g]||0)+1}});
+    gp.innerHTML=Object.entries(geoCount).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="geo-pill"><span>${k}</span><span class="cnt">${v}</span></div>`).join('')||'<div style="color:var(--text3);font-size:0.78rem">No geo data yet</div>';
+
+    // MITRE
+    const mg=document.getElementById('mitre-g');
+    const techs={};d.recent_alerts.forEach(a=>{if(a.mitre_technique){techs[a.mitre_technique]=(techs[a.mitre_technique]||0)+1}});
+    mg.innerHTML=Object.entries(techs).map(([t,c])=>`<div class="mitre-c"><div class="id">${t}</div><div class="ct">${c} events</div></div>`).join('')||'<div style="color:var(--text3);font-size:0.78rem">No MITRE mappings yet</div>';
+
+    // Chart
+    drawChart('c-threat',[
+      {l:'High',v:s.high,c:'#ff4757'},{l:'Medium',v:s.medium,c:'#ffb300'},
+      {l:'Low',v:s.low,c:'#00e676'},{l:'Clean',v:s.clean,c:'#448aff'},
+    ]);
+  }catch(e){console.error(e)}
+}
+
+function getGeoBucket(ip){if(!ip)return'Unknown';if(ip.startsWith('10.')||ip.startsWith('192.168.')||ip.startsWith('172.'))return'Internal';if(ip.startsWith('203.')||ip.startsWith('198.'))return'US';if(ip.startsWith('185.')||ip.startsWith('77.'))return'Russia';if(ip.startsWith('45.')||ip.startsWith('104.'))return'US';if(ip.startsWith('1.'))return'China';return'External'}
+
+function drawChart(id,data){
+  const cv=document.getElementById(id);const ctx=cv.getContext('2d');
+  const W=cv.parentElement.offsetWidth;const H=160;
+  cv.width=W*2;cv.height=H*2;cv.style.width=W+'px';cv.style.height=H+'px';ctx.scale(2,2);
+  ctx.clearRect(0,0,W,H);
+  const mx=Math.max(...data.map(d=>d.v),1);
+  const bw=Math.min(48,(W-60)/data.length-8);
+  const sx=(W-data.length*(bw+8))/2;
+  data.forEach((d,i)=>{
+    const x=sx+i*(bw+8);const h=Math.max(4,(d.v/mx)*(H-44));const y=H-28-h;
+    ctx.fillStyle=d.c;ctx.beginPath();ctx.roundRect(x,y,bw,h,3);ctx.fill();
+    ctx.fillStyle='#e2e8f0';ctx.font='bold 11px JetBrains Mono';ctx.textAlign='center';ctx.fillText(d.v,x+bw/2,y-5);
+    ctx.fillStyle='#4a5a7a';ctx.font='10px Inter';ctx.fillText(d.l,x+bw/2,H-12);
+  });
+}
+
+// ===== EVENTS =====
+async function loadEvents(){
+  try{
+    const r=await fetch(`${A}/api/v1/events?limit=100`);const d=await r.json();
+    document.getElementById('evt-tb').innerHTML=d.events.map(e=>{
+      const sc=e.threat_score>=70?'b-hi':e.threat_score>=40?'b-md':'b-lo';
+      return`<tr>
+        <td style="font-family:var(--mono);font-size:0.72rem">${e.timestamp?new Date(e.timestamp).toLocaleTimeString():'—'}</td>
+        <td>${e.source_type||'—'}</td>
+        <td style="font-family:var(--mono)">${e.source_ip||'—'}</td>
+        <td style="font-size:0.72rem;color:var(--text3)">${e.source_ip?getGeoBucket(e.source_ip):'—'}</td>
+        <td style="font-family:var(--mono)">${e.dest_ip?e.dest_ip+':'+(e.dest_port||''):'—'}</td>
+        <td>${e.event_action||'—'}</td>
+        <td><span class="b ${sc}">${e.threat_score?.toFixed(0)||'0'}</span></td>
+        <td style="font-family:var(--mono);color:var(--cyan);font-size:0.72rem">${e.mitre_technique||'—'}</td>
+      </tr>`;
+    }).join('');
+  }catch(e){console.error(e)}
+}
+
+// ===== INGEST =====
+async function doIngest(){
+  const v=document.getElementById('log-in').value.trim();if(!v)return;
+  const el=document.getElementById('ingest-r');el.style.display='block';el.className='ingest-r';el.textContent='Processing...';
+  try{
+    const r=await fetch(`${A}/api/v1/ingest`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw_data:v,source_name:'manual'})});
+    const d=await r.json();
+    if(d.error){el.className='ingest-r err';el.textContent=d.error}
+    else{
+      const geo=d.geo_country?` ${d.geo_country}`:'';
+      el.className='ingest-r ok';
+      el.innerHTML=`<b>Ingested</b> | Score: <b>${d.threat_score?.toFixed(0)||'0'}</b>/100${geo} | MITRE: ${d.mitre_technique||'—'} | Flags: ${(d.anomaly_flags||[]).join(', ')||'none'}${d.webhook_sent?' | <b>Webhook sent</b>':''}<br>${d.xai_explanation||''}`;
+    }
+    loadDash();
+  }catch(e){el.className='ingest-r err';el.textContent=e.message}
+}
+
+async function doBatch(){
+  const el=document.getElementById('batch-r');el.style.display='block';el.className='ingest-r';el.textContent='Generating 200 events...';
+  try{
+    const r=await fetch(`${A}/api/v1/ingest/batch-demo`,{method:'POST'});const d=await r.json();
+    el.className='ingest-r ok';el.textContent=`${d.ingested} events ingested, ${d.failed} failed`;
+    loadDash();
+  }catch(e){el.className='ingest-r err';el.textContent=e.message}
+}
+
+loadDash();setInterval(()=>{if(cur==='dash')loadDash()},5000);
+</script>
+</body>
+</html>
