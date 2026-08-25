@@ -50,3 +50,7 @@ Thumbs.db
 
 # Node (if any frontend build tools)
 node_modules/
+
+# Agent skill directories
+.agents/
+.claude/
