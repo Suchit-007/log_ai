@@ -1,0 +1,13 @@
+source_type: fortinet
+description: Fortinet FortiGate field mapping
+field_map:
+  src_ip: source.ip
+  src_port: source.port
+  dst_ip: dest.ip
+  dst_port: dest.port
+  user: user.name
+  action: event.action
+  protocol: protocol
+  srcintf: source.interface
+  dstintf: dest.interface
+  message: event.description

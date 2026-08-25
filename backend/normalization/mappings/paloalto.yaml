@@ -1,0 +1,14 @@
+source_type: paloalto
+description: Palo Alto Networks firewall field mapping
+field_map:
+  src_ip: source.ip
+  src_port: source.port
+  dst_ip: dest.ip
+  dst_port: dest.port
+  user: user.name
+  action: event.action
+  protocol: protocol
+  source_zone: source.zone
+  destination_zone: dest.zone
+  application: network.application
+  message: event.description

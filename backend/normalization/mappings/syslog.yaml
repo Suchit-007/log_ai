@@ -1,0 +1,14 @@
+source_type: syslog
+description: Syslog (RFC 3164) field mapping
+field_map:
+  src_ip: source.ip
+  src_port: source.port
+  dst_ip: dest.ip
+  dst_port: dest.port
+  user: user.name
+  action: event.action
+  severity: severity
+  protocol: protocol
+  hostname: source.name
+  message: event.description
+  facility: event.facility

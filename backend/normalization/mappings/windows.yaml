@@ -1,0 +1,9 @@
+source_type: windows
+description: Windows Event Log field mapping
+field_map:
+  src_ip: source.ip
+  user: user.name
+  action: event.action
+  event_id: event.id
+  message: event.description
+  hostname: source.name

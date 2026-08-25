@@ -1,0 +1,10 @@
+source_type: aws_cloudtrail
+description: AWS CloudTrail field mapping
+field_map:
+  src_ip: source.ip
+  user: user.name
+  action: event.action
+  event_source: event.source
+  event_name: event.name
+  region: cloud.region
+  message: event.description

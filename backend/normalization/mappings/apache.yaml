@@ -1,0 +1,12 @@
+source_type: apache
+description: Apache access log field mapping
+field_map:
+  src_ip: source.ip
+  user: user.name
+  http_method: http.method
+  http_url: http.url
+  http_status: http.status_code
+  bytes: network.bytes
+  user_agent: http.user_agent
+  action: event.action
+  message: event.description

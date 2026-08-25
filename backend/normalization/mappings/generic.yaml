@@ -1,0 +1,13 @@
+source_type: generic
+description: Generic field mapping for unknown log formats
+field_map:
+  src_ip: source.ip
+  src_port: source.port
+  dst_ip: dest.ip
+  dst_port: dest.port
+  user: user.name
+  action: event.action
+  severity: severity
+  protocol: protocol
+  message: event.description
+  timestamp: timestamp

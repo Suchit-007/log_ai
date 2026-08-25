@@ -1,0 +1,8 @@
+source_type: docker
+description: Docker container log field mapping
+field_map:
+  container_name: container.name
+  container_id: container.id
+  log: event.description
+  stream: event.stream
+  hostname: source.name
