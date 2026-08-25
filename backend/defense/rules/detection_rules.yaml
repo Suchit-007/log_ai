@@ -1,0 +1,71 @@
+rules:
+  - id: RULE-001
+    name: Brute Force Detection
+    description: Multiple failed login attempts from same source
+    severity: high
+    conditions:
+      min_threat_score: 70
+      event_action: "login_failed"
+    mitigation:
+      action: "block_ip"
+      duration: "1h"
+      description: "Temporarily block source IP for 1 hour"
+
+  - id: RULE-002
+    name: External Port Scan
+    description: External source targeting sensitive ports
+    severity: high
+    conditions:
+      min_threat_score: 60
+      event_category: "network"
+    mitigation:
+      action: "alert_soc"
+      priority: "immediate"
+      description: "Send immediate alert to SOC team"
+
+  - id: RULE-003
+    name: Off-Hours Anomaly
+    description: Suspicious activity during non-business hours
+    severity: medium
+    conditions:
+      min_threat_score: 40
+      anomaly_flags:
+        - "off_hours"
+        - "high_severity"
+    mitigation:
+      action: "flag_for_review"
+      description: "Flag for next business day review"
+
+  - id: RULE-004
+    name: High Threat Score
+    description: Event with critical threat score
+    severity: critical
+    conditions:
+      min_threat_score: 90
+    mitigation:
+      action: "isolate_host"
+      priority: "immediate"
+      description: "Isolate affected host from network"
+
+  - id: RULE-005
+    name: Auth Failure Cascade
+    description: Multiple authentication failures
+    severity: high
+    conditions:
+      min_threat_score: 50
+      mitre_technique: "T1110"
+    mitigation:
+      action: "lock_account"
+      duration: "30m"
+      description: "Lock user account for 30 minutes"
+
+  - id: RULE-006
+    name: External Access Denied
+    description: External source denied access to sensitive resource
+    severity: medium
+    conditions:
+      min_threat_score: 40
+      event_action: "denied"
+    mitigation:
+      action: "log_and_monitor"
+      description: "Enhanced logging and monitoring for 24h"
