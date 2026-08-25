@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ULPF — Universal Log Pre-processing Framework</title>
+    <style>
+        /* ========== RESET ========== */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #15192b;
+            --bg-card: #1c2236;
+            --bg-card-hover: #222840;
+            --bg-node: #1a1f35;
+            --border: #2a3050;
+            --border-hover: #3d456a;
+            --text: #e4e8f1;
+            --text-secondary: #8892b0;
+            --text-muted: #5a6380;
+            --cyan: #00d4ff;
+            --blue: #6c8cff;
+            --purple: #a78bfa;
+            --green: #34d399;
+            --orange: #fbbf24;
+            --red: #f87171;
+            --pink: #f472b6;
+            --teal: #2dd4bf;
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            --mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ========== NAV ========== */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: rgba(21, 25, 43, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        nav .inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 32px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-family: var(--mono);
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--cyan);
+            text-decoration: none;
+            letter-spacing: -0.02em;
+        }
+
+        .nav-pills {
+            display: flex;
+            gap: 4px;
+            list-style: none;
+        }
+
+        .nav-pills a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 500;
+            padding: 6px 14px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .nav-pills a:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+
+        /* ========== CONTAINER ========== */
+        .container { max-width: 1100px; margin: 0 auto; padding: 0 32px; }
+        section { padding: 80px 0; }
+
+        /* ========== TYPOGRAPHY ========== */
+        h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; }
+        h2 { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 8px; }
+        h3 { font-size: 1.05rem; font-weight: 600; }
+        p { color: var(--text-secondary); font-size: 0.95rem; }
+
+        .gradient { background: linear-gradient(135deg, var(--cyan), var(--blue), var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+        .section-tag {
+            display: inline-block;
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: var(--cyan);
+            margin-bottom: 12px;
+            padding: 4px 10px;
+            background: rgba(0, 212, 255, 0.08);
+            border-radius: 6px;
+        }
+
+        /* ========== HERO ========== */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding-top: 56px;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 14px;
+            border-radius: 100px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            font-size: 0.78rem;
+            font-family: var(--mono);
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .hero-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 2s ease-in-out infinite; }
+        @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        .hero-desc { max-width: 600px; margin-top: 16px; font-size: 1.05rem; }
+
+        .hero-stats {
+            display: flex;
+            gap: 48px;
+            margin-top: 48px;
+        }
+
+        .hero-stat .val { font-family: var(--mono); font-size: 1.6rem; font-weight: 800; color: var(--cyan); }
+        .hero-stat .lbl { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+
+        /* ========== CARDS ========== */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            transition: all 0.25s ease;
+        }
+
+        .card:hover { border-color: var(--border-hover); background: var(--bg-card-hover); }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+
+        .card-icon svg { width: 20px; height: 20px; }
+
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+        @media (max-width: 768px) {
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .nav-pills { display: none; }
+            .hero-stats { flex-wrap: wrap; gap: 24px; }
+            section { padding: 48px 0; }
+        }
+
+        /* ========== PROBLEM PILLS ========== */
+        .problem-pill {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            transition: all 0.25s ease;
+        }
+
+        .problem-pill:hover { border-color: var(--border-hover); transform: translateY(-1px); }
+
+        .problem-pill .icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1rem;
+        }
+
+        .problem-pill .title { font-size: 0.88rem; font-weight: 600; margin-bottom: 2px; }
+        .problem-pill .desc { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
+
+        /* ========== SEPARATOR ========== */
+        .sep { height: 1px; background: var(--border); }
+
+        /* ========== ARCHITECTURE DIAGRAM ========== */
+        .arch-wrap {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 48px 32px;
+            margin: 40px 0;
+            overflow-x: auto;
+        }
+
+        .arch-wrap h3 { text-align: center; margin-bottom: 32px; font-size: 1.1rem; color: var(--text-secondary); }
+
+        /* ========== LAYER CARD (detailed) ========== */
+        .layer-detail {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 0;
+            overflow: hidden;
+            transition: all 0.25s ease;
+        }
+
+        .layer-detail:hover { border-color: var(--border-hover); }
+
+        .layer-detail-header {
+            padding: 24px 28px;
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .layer-detail-header .layer-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .layer-detail-header .layer-icon svg { width: 22px; height: 22px; }
+
+        .layer-detail-header .meta { flex: 1; }
+
+        .layer-num {
+            font-family: var(--mono);
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            margin-bottom: 4px;
+        }
+
+        .layer-title { font-size: 1.05rem; font-weight: 700; }
+
+        .layer-subtitle { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+
+        .necessity-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-family: var(--mono);
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 3px 10px;
+            border-radius: 100px;
+            margin-top: 8px;
+        }
+
+        .necessity-badge.critical { background: rgba(248,113,113,0.1); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+        .necessity-badge.high { background: rgba(251,191,36,0.1); color: var(--orange); border: 1px solid rgba(251,191,36,0.2); }
+        .necessity-badge.medium { background: rgba(108,140,255,0.1); color: var(--blue); border: 1px solid rgba(108,140,255,0.2); }
+
+        .layer-detail-body { padding: 20px 28px; }
+
+        .layer-detail-body p { font-size: 0.88rem; margin-bottom: 10px; }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .feature-item:hover { border-color: var(--border); background: rgba(255,255,255,0.04); }
+
+        .feature-item .check { color: var(--green); font-size: 0.8rem; flex-shrink: 0; margin-top: 2px; }
+        .feature-item .text { font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5; }
+        .feature-item .text strong { color: var(--text); font-weight: 600; }
+
+        .why-box {
+            margin-top: 14px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            background: rgba(0, 212, 255, 0.04);
+            border-left: 3px solid var(--cyan);
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+        }
+
+        .why-box strong { color: var(--cyan); }
+
+        /* ========== FLOW STEPS ========== */
+        .flow-wrap {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 32px;
+            margin: 40px 0;
+            overflow-x: auto;
+        }
+
+        .flow-steps {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            min-width: max-content;
+            justify-content: center;
+        }
+
+        .flow-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            min-width: 88px;
+        }
+
+        .flow-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid;
+            background: var(--bg);
+            position: relative;
+            z-index: 2;
+        }
+
+        .flow-icon svg { width: 18px; height: 18px; }
+
+        .flow-label {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            text-align: center;
+            max-width: 90px;
+        }
+
+        .flow-arrow { color: var(--text-muted); font-size: 1.2rem; min-width: 32px; text-align: center; }
+
+        /* ========== TECH TAG ========== */
+        .tag {
+            display: inline-flex;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            font-family: var(--mono);
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text-secondary);
+            margin: 3px;
+            transition: all 0.2s;
+        }
+
+        .tag:hover { border-color: var(--cyan); color: var(--cyan); }
+
+        /* ========== PRICING CARD ========== */
+        .price-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 28px;
+            transition: all 0.25s ease;
+        }
+
+        .price-card:hover { border-color: var(--border-hover); transform: translateY(-2px); }
+
+        .price-card .tier {
+            font-family: var(--mono);
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 8px;
+        }
+
+        .price-card .price { font-size: 1.6rem; font-weight: 800; margin-bottom: 4px; }
+        .price-card .period { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 16px; }
+
+        .price-card ul { list-style: none; }
+        .price-card li {
+            padding: 5px 0;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .price-card li::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+
+        /* ========== TIMELINE ========== */
+        .day-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 28px;
+            transition: all 0.25s ease;
+        }
+
+        .day-card:hover { border-color: var(--border-hover); }
+
+        .day-card .day-tag {
+            font-family: var(--mono);
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 6px;
+        }
+
+        .day-card h3 { margin-bottom: 16px; }
+
+        .task-list { list-style: none; }
+
+        .task-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(42,48,80,0.5);
+        }
+
+        .task-item:last-child { border-bottom: none; }
+
+        .task-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 5px;
+        }
+
+        .task-item .task-title { font-size: 0.85rem; font-weight: 600; }
+        .task-item .task-desc { font-size: 0.76rem; color: var(--text-muted); margin-top: 1px; }
+
+        /* ========== FOOTER ========== */
+        footer {
+            padding: 32px 0;
+            border-top: 1px solid var(--border);
+            text-align: center;
+        }
+
+        footer p { font-size: 0.78rem; color: var(--text-muted); font-family: var(--mono); }
+
+        /* ========== SCROLL ANIM ========== */
+        .fade { opacity: 0; transform: translateY(16px); transition: opacity 0.5s ease, transform 0.5s ease; }
+        .fade.vis { opacity: 1; transform: translateY(0); }
+
+        /* ========== COMPARISON ========== */
+        .compare-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+            font-size: 0.85rem;
+        }
+
+        .vs-win {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            font-family: var(--mono);
+            background: rgba(52,211,153,0.1);
+            color: var(--green);
+            border: 1px solid rgba(52,211,153,0.2);
+        }
+    </style>
+</head>
+<body>
+    <!-- Nav -->
+    <nav>
+        <div class="inner">
+            <a href="#" class="logo">⟨ULPF⟩</a>
+            <ul class="nav-pills">
+                <li><a href="#problem">Problem</a></li>
+                <li><a href="#arch">Architecture</a></li>
+                <li><a href="#layers">Layers</a></li>
+                <li><a href="#flow">Data Flow</a></li>
+                <li><a href="#stack">Stack</a></li>
+                <li><a href="#pricing">Pricing</a></li>
+                <li><a href="#sprint">Sprint</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- ===== HERO ===== -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-badge"><span class="dot"></span> Open Source · Made for India · CERT-In Native</div>
+            <h1>Universal Log<br><span class="gradient">Pre-processing Framework</span></h1>
+            <p class="hero-desc">An enterprise-grade, AI-powered platform that ingests, normalizes, and analyzes logs from <em>any</em> source — turning chaotic heterogeneous data into a unified, analytics-ready, tamper-proof intelligence stream.</p>
+            <div class="hero-stats">
+                <div class="hero-stat"><div class="val">50+</div><div class="lbl">Log Sources</div></div>
+                <div class="hero-stat"><div class="val">9</div><div class="lbl">Arch Layers</div></div>
+                <div class="hero-stat"><div class="val">3</div><div class="lbl">ML Models</div></div>
+                <div class="hero-stat"><div class="val">0</div><div class="lbl">Data Loss</div></div>
+                <div class="hero-stat"><div class="val">∞</div><div class="lbl">Scale</div></div>
+            </div>
+        </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <!-- ===== PROBLEM ===== -->
+    <section id="problem">
+        <div class="container">
+            <div class="section-tag">Problem</div>
+            <h2>Enterprise Logs Are a <span style="color: var(--red);">Mess</span></h2>
+            <p style="max-width: 600px; margin-bottom: 32px;">Billions of events per day, dozens of incompatible formats, months wasted on parsers, and tools too expensive for government agencies.</p>
+
+            <div class="grid-4">
+                <div class="problem-pill fade">
+                    <div class="icon" style="background: rgba(0,212,255,0.08);">🔀</div>
+                    <div><div class="title">Format Chaos</div><div class="desc">Syslog, JSON, XML, CSV, CEF, LEEF, proprietary</div></div>
+                </div>
+                <div class="problem-pill fade">
+                    <div class="icon" style="background: rgba(248,113,113,0.08);">💸</div>
+                    <div><div class="title">Prohibitive Cost</div><div class="desc">Splunk: $150–225/GB/day. Govt can't afford.</div></div>
+                </div>
+                <div class="problem-pill fade">
+                    <div class="icon" style="background: rgba(167,139,250,0.08);">🧩</div>
+                    <div><div class="title">Parser Tax</div><div class="desc">Months building source-specific parsers</div></div>
+                </div>
+                <div class="problem-pill fade">
+                    <div class="icon" style="background: rgba(251,191,36,0.08);">🔓</div>
+                    <div><div class="title">No Integrity</div><div class="desc">Logs can be tampered. No audit trail.</div></div>
+                </div>
+                <div class="problem-pill fade">
+                    <div class="icon" style="background: rgba(52,211,153,0.08);">🌍</div>
+                    <div><div class="title">Foreign Dependence</div><div class="desc">No Made-in-India SIEM for govt procurement</div></div>
+                </div>
+                <div class="problem-pill fade">
+                    <div class="icon" style="background: rgba(248,113,113,0.08);">📋</div>
+                    <div><div class="title">Compliance Gap</div><div class="desc">CERT-In mandates not met by existing tools</div></div>
+                </div>
+                <div class="problem-pill fade">
+                    <div class="icon" style="background: rgba(108,140,255,0.08);">🧠</div>
+                    <div><div class="title">Rule Fatigue</div><div class="desc">Hardcoded rules miss novel attack patterns</div></div>
+                </div>
+                <div class="problem-pill fade">
+                    <div class="icon" style="background: rgba(244,114,182,0.08);">🏝️</div>
+                    <div><div class="title">Air-Gap Hostile</div><div class="desc">Most tools require cloud connectivity</div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <!-- ===== ARCHITECTURE ===== -->
+    <section id="arch">
+        <div class="container">
+            <div class="section-tag">Architecture</div>
+            <h2>Nine Layers. <span class="gradient">One Brain.</span></h2>
+            <p style="max-width: 600px; margin-bottom: 8px;">Each layer has a single responsibility. Together they form a complete, production-grade log intelligence platform.</p>
+
+            <!-- Architecture Diagram -->
+            <div class="arch-wrap">
+                <h3>System Architecture</h3>
+                <svg viewBox="0 0 900 520" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 900px; display: block; margin: 0 auto;">
+                    <defs>
+                        <marker id="arr" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7Z" fill="#3d456a"/></marker>
+                    </defs>
+
+                    <!-- Column 1: Ingestion Pipeline -->
+                    <!-- L1 -->
+                    <rect x="40" y="30" width="180" height="52" rx="10" fill="#1a1f35" stroke="#00d4ff" stroke-width="1.2"/>
+                    <circle cx="60" cy="56" r="12" fill="rgba(0,212,255,0.12)"/>
+                    <path d="M55,52 L65,52 M60,47 L60,57 M55,60 L65,60" stroke="#00d4ff" stroke-width="1.2" stroke-linecap="round"/>
+                    <text x="80" y="50" fill="#00d4ff" font-size="8" font-weight="700" font-family="monospace" letter-spacing="0.5">LAYER 1</text>
+                    <text x="80" y="64" fill="#e4e8f1" font-size="10.5" font-weight="600" font-family="sans-serif">Ingestion Engine</text>
+
+                    <!-- L2 -->
+                    <rect x="40" y="105" width="180" height="52" rx="10" fill="#1a1f35" stroke="#6c8cff" stroke-width="1.2"/>
+                    <circle cx="60" cy="131" r="12" fill="rgba(108,140,255,0.12)"/>
+                    <path d="M54,128 Q60,120 66,128 Q60,136 54,128Z" stroke="#6c8cff" stroke-width="1.2" fill="none"/>
+                    <text x="80" y="125" fill="#6c8cff" font-size="8" font-weight="700" font-family="monospace" letter-spacing="0.5">LAYER 2</text>
+                    <text x="80" y="139" fill="#e4e8f1" font-size="10.5" font-weight="600" font-family="sans-serif">Normalization</text>
+
+                    <!-- L3 -->
+                    <rect x="40" y="180" width="180" height="52" rx="10" fill="#1a1f35" stroke="#a78bfa" stroke-width="1.2"/>
+                    <circle cx="60" cy="206" r="12" fill="rgba(167,139,250,0.12)"/>
+                    <rect x="54" y="200" width="12" height="12" rx="2" stroke="#a78bfa" stroke-width="1.2" fill="none"/>
+                    <line x1="57" y1="203" x2="63" y2="203" stroke="#a78bfa" stroke-width="0.8"/>
+                    <line x1="57" y1="206" x2="63" y2="206" stroke="#a78bfa" stroke-width="0.8"/>
+                    <line x1="57" y1="209" x2="63" y2="209" stroke="#a78bfa" stroke-width="0.8"/>
+                    <text x="80" y="200" fill="#a78bfa" font-size="8" font-weight="700" font-family="monospace" letter-spacing="0.5">LAYER 3</text>
+                    <text x="80" y="214" fill="#e4e8f1" font-size="10.5" font-weight="600" font-family="sans-serif">Storage Tier</text>
+
+                    <!-- Column 2: Intelligence -->
+                    <!-- L4 -->
+                    <rect x="340" y="30" width="200" height="52" rx="10" fill="#1a1f35" stroke="#34d399" stroke-width="1.2"/>
+                    <circle cx="360" cy="56" r="12" fill="rgba(52,211,153,0.12)"/>
+                    <circle cx="360" cy="56" r="5" stroke="#34d399" stroke-width="1.2" fill="none"/>
+                    <circle cx="360" cy="56" r="2" fill="#34d399"/>
+                    <text x="380" y="50" fill="#34d399" font-size="8" font-weight="700" font-family="monospace" letter-spacing="0.5">LAYER 4</text>
+                    <text x="380" y="64" fill="#e4e8f1" font-size="10.5" font-weight="600" font-family="sans-serif">Detection &amp; Intelligence</text>
+
+                    <!-- L4b -->
+                    <rect x="340" y="105" width="200" height="52" rx="10" fill="#1a1f35" stroke="#34d399" stroke-width="1.2" stroke-dasharray="4,3"/>
+                    <circle cx="360" cy="131" r="12" fill="rgba(52,211,153,0.08)"/>
+                    <text x="360" y="135" text-anchor="middle" fill="#34d399" font-size="9" font-weight="700" font-family="sans-serif">AI</text>
+                    <text x="380" y="125" fill="#34d399" font-size="8" font-weight="700" font-family="monospace" letter-spacing="0.5">LAYER 4b</text>
+                    <text x="380" y="139" fill="#e4e8f1" font-size="10.5" font-weight="600" font-family="sans-serif">Explainable AI (XAI)</text>
+
+                    <!-- L5 -->
+                    <rect x="340" y="180" width="200" height="52" rx="10" fill="#1a1f35" stroke="#fbbf24" stroke-width="1.2"/>
+                    <circle cx="360" cy="206" r="12" fill="rgba(251,191,36,0.12)"/>
+                    <path d="M354,206 L360,200 L366,206 L360,212Z" stroke="#fbbf24" stroke-width="1.2" fill="none"/>
+                    <text x="380" y="200" fill="#fbbf24" font-size="8" font-weight="700" font-family="monospace" letter-spacing="0.5">LAYER 5</text>
+                    <text x="380" y="214" fill="#e4e8f1" font-size="10.5" font-weight="600" font-family="sans-serif">Blockchain Audit Trail</text>
+
+                    <!-- Column 3: Operations -->
+                    <!-- L6 -->
+                    <rect x="660" y="30" width="200" height="52" rx="10" fill="#1a1f35" stroke="#f87171" stroke-width="1.2"/>
+                    <circle cx="680" cy="56" r="12" fill="rgba(248,113,113,0.12)"/>
+                    <path d="M674,52 L680,46 L686,52 M674,56 L680,62 L686,56" stroke="#f87171" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+                    <text x="700" y="50" fill="#f87171" font-size="8" font-weight="700" font-family="monospace" letter-spacing="0.5">LAYER 6</text>
+                    <text x="700" y="64" fill="#e4e8f1" font-size="10.5" font-weight="600" font-family="sans-serif">Compliance &amp; Reporting</text>
+
+                    <!-- L7 -->
+                    <rect x="660" y="105" width="200" height="52" rx="10" fill="#1a1f35" stroke="#f472b6" stroke-width="1.2"/>
+                    <circle cx="680" cy="131" r="12" fill="rgba(244,114,182,0.12)"/>
+                    <path d="M674,128 L680,122 L686,128" stroke="#f472b6" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+                    <line x1="680" y1="128" x2="680" y2="138" stroke="#f472b6" stroke-width="1.2" stroke-linecap="round"/>
+                    <text x="700" y="125" fill="#f472b6" font-size="8" font-weight="700" font-family="monospace" letter-spacing="0.5">LAYER 7</text>
+                    <text x="700" y="139" fill="#e4e8f1" font-size="10.5" font-weight="600" font-family="sans-serif">Proactive Defense</text>
+
+                    <!-- L8 -->
+                    <rect x="660" y="180" width="200" height="52" rx="10" fill="#1a1f35" stroke="#2dd4bf" stroke-width="1.2"/>
+                    <circle cx="680" cy="206" r="12" fill="rgba(45,212,191,0.12)"/>
+                    <rect x="673" y="199" width="14" height="14" rx="3" stroke="#2dd4bf" stroke-width="1.2" fill="none"/>
+                    <line x1="676" y1="206" x2="684" y2="206" stroke="#2dd4bf" stroke-width="0.8"/>
+                    <line x1="680" y1="202" x2="680" y2="210" stroke="#2dd4bf" stroke-width="0.8"/>
+                    <text x="700" y="200" fill="#2dd4bf" font-size="8" font-weight="700" font-family="monospace" letter-spacing="0.5">LAYER 8</text>
+                    <text x="700" y="214" fill="#e4e8f1" font-size="10.5" font-weight="600" font-family="sans-serif">Dashboard</text>
+
+                    <!-- L9: bottom center -->
+                    <rect x="280" y="270" width="320" height="52" rx="10" fill="#1a1f35" stroke="#34d399" stroke-width="1.2"/>
+                    <circle cx="300" cy="296" r="12" fill="rgba(52,211,153,0.12)"/>
+                    <path d="M294,296 L300,290 L306,296 M294,292 L300,298 L306,292" stroke="#34d399" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+                    <text x="320" y="290" fill="#34d399" font-size="8" font-weight="700" font-family="monospace" letter-spacing="0.5">LAYER 9</text>
+                    <text x="320" y="304" fill="#e4e8f1" font-size="10.5" font-weight="600" font-family="sans-serif">Deployment &amp; Operations</text>
+
+                    <!-- Vertical arrows col 1 -->
+                    <line x1="130" y1="82" x2="130" y2="105" stroke="#3d456a" stroke-width="1.2" marker-end="url(#arr)"/>
+                    <line x1="130" y1="157" x2="130" y2="180" stroke="#3d456a" stroke-width="1.2" marker-end="url(#arr)"/>
+
+                    <!-- Vertical arrows col 2 -->
+                    <line x1="440" y1="82" x2="440" y2="105" stroke="#3d456a" stroke-width="1.2" marker-end="url(#arr)"/>
+                    <line x1="440" y1="157" x2="440" y2="180" stroke="#3d456a" stroke-width="1.2" marker-end="url(#arr)"/>
+
+                    <!-- Vertical arrows col 3 -->
+                    <line x1="760" y1="82" x2="760" y2="105" stroke="#3d456a" stroke-width="1.2" marker-end="url(#arr)"/>
+                    <line x1="760" y1="157" x2="760" y2="180" stroke="#3d456a" stroke-width="1.2" marker-end="url(#arr)"/>
+
+                    <!-- Horizontal arrows between columns -->
+                    <line x1="220" y1="56" x2="340" y2="56" stroke="#3d456a" stroke-width="1.2" marker-end="url(#arr)"/>
+                    <line x1="220" y1="206" x2="340" y2="206" stroke="#3d456a" stroke-width="1.2" marker-end="url(#arr)"/>
+                    <line x1="540" y1="56" x2="660" y2="56" stroke="#3d456a" stroke-width="1.2" marker-end="url(#arr)"/>
+                    <line x1="540" y1="206" x2="660" y2="206" stroke="#3d456a" stroke-width="1.2" marker-end="url(#arr)"/>
+
+                    <!-- To L9 -->
+                    <line x1="440" y1="232" x2="440" y2="270" stroke="#3d456a" stroke-width="1.2" marker-end="url(#arr)"/>
+
+                    <!-- Data sources -->
+                    <g transform="translate(0, 360)">
+                        <text x="450" y="0" text-anchor="middle" fill="#5a6380" font-size="9" font-weight="600" font-family="monospace" letter-spacing="0.5">DATA SOURCES</text>
+                        <rect x="40" y="12" width="110" height="32" rx="8" fill="#1a1f35" stroke="#2a3050"/>
+                        <text x="95" y="32" text-anchor="middle" fill="#8892b0" font-size="8.5" font-family="monospace">Syslog / TCP</text>
+                        <rect x="160" y="12" width="110" height="32" rx="8" fill="#1a1f35" stroke="#2a3050"/>
+                        <text x="215" y="32" text-anchor="middle" fill="#8892b0" font-size="8.5" font-family="monospace">REST / JSON</text>
+                        <rect x="280" y="12" width="110" height="32" rx="8" fill="#1a1f35" stroke="#2a3050"/>
+                        <text x="335" y="32" text-anchor="middle" fill="#8892b0" font-size="8.5" font-family="monospace">Kafka / NetFlow</text>
+                        <rect x="400" y="12" width="110" height="32" rx="8" fill="#1a1f35" stroke="#2a3050"/>
+                        <text x="455" y="32" text-anchor="middle" fill="#8892b0" font-size="8.5" font-family="monospace">SNMP Traps</text>
+                        <rect x="520" y="12" width="110" height="32" rx="8" fill="#1a1f35" stroke="#2a3050"/>
+                        <text x="575" y="32" text-anchor="middle" fill="#8892b0" font-size="8.5" font-family="monospace">AWS / Azure</text>
+
+                        <line x1="335" y1="12" x2="130" y2="0" stroke="#00d4ff" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.4"/>
+                    </g>
+
+                    <!-- Outputs -->
+                    <g transform="translate(0, 420)">
+                        <text x="450" y="0" text-anchor="middle" fill="#5a6380" font-size="9" font-weight="600" font-family="monospace" letter-spacing="0.5">OUTPUTS</text>
+                        <rect x="280" y="12" width="130" height="32" rx="8" fill="#1a1f35" stroke="#2a3050"/>
+                        <text x="345" y="32" text-anchor="middle" fill="#8892b0" font-size="8.5" font-family="monospace">SOC Dashboard</text>
+                        <rect x="430" y="12" width="130" height="32" rx="8" fill="#1a1f35" stroke="#2a3050"/>
+                        <text x="495" y="32" text-anchor="middle" fill="#8892b0" font-size="8.5" font-family="monospace">SOAR / Ticketing</text>
+                        <rect x="580" y="12" width="130" height="32" rx="8" fill="#1a1f35" stroke="#2a3050"/>
+                        <text x="645" y="32" text-anchor="middle" fill="#8892b0" font-size="8.5" font-family="monospace">Compliance PDF</text>
+
+                        <line x1="760" y1="232" x2="645" y2="44" stroke="#2dd4bf" stroke-width="0.8" stroke-dasharray="3,3" opacity="0.4"/>
+                    </g>
+                </svg>
+            </div>
+        </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <!-- ===== LAYERS DETAIL ===== -->
+    <section id="layers">
+        <div class="container">
+            <div class="section-tag">Deep Dive</div>
+            <h2>The <span class="gradient">Nine Layers</span></h2>
+            <p style="max-width: 600px; margin-bottom: 40px;">What each layer does, why it exists, and how it helps.</p>
+
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+
+                <!-- L1 -->
+                <div class="layer-detail fade">
+                    <div class="layer-detail-header">
+                        <div class="layer-icon" style="background: rgba(0,212,255,0.1);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        </div>
+                        <div class="meta">
+                            <div class="layer-num" style="color: var(--cyan);">Layer 1</div>
+                            <div class="layer-title">Intelligent Ingestion Engine</div>
+                            <div class="layer-subtitle">Multi-protocol gateway with auto-format detection</div>
+                            <span class="necessity-badge critical">● Critical — Without this, nothing works</span>
+                        </div>
+                    </div>
+                    <div class="layer-detail-body">
+                        <p>Accepts logs from <strong>any source</strong> — Syslog (UDP/TCP/TLS), REST API, Kafka, SNMP traps, NetFlow — and auto-detects their format without manual configuration. Onboard a new source in minutes, not months.</p>
+                        <div class="feature-grid">
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Auto-detection</strong> — identifies format from structure, not filenames</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>50+ parsers</strong> — Cisco, Palo Alto, Windows, Docker, AWS, Azure</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Plugin SDK</strong> — write parsers in Python/YAML without core changes</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Zero data loss</strong> — adaptive batching under 100K+ events/sec</div></div>
+                        </div>
+                        <div class="why-box"><strong>Why necessary:</strong> Enterprise environments have dozens of source types speaking different "languages." Without a universal front door, you're writing custom parsers forever.</div>
+                    </div>
+                </div>
+
+                <!-- L2 -->
+                <div class="layer-detail fade">
+                    <div class="layer-detail-header">
+                        <div class="layer-icon" style="background: rgba(108,140,255,0.1);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#6c8cff" stroke-width="2" stroke-linecap="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                        </div>
+                        <div class="meta">
+                            <div class="layer-num" style="color: var(--blue);">Layer 2</div>
+                            <div class="layer-title">Universal Normalization Engine</div>
+                            <div class="layer-subtitle">OCSF-inspired unified schema with raw preservation</div>
+                            <span class="necessity-badge critical">● Critical — The unification core</span>
+                        </div>
+                    </div>
+                    <div class="layer-detail-body">
+                        <p>Transforms every log into a <strong>single canonical schema</strong>. Maps source-specific fields (<code>src_ip</code>, <code>sourceAddress</code>) to unified taxonomy (<code>source.ip</code>). Raw events preserved in full for forensics.</p>
+                        <div class="feature-grid">
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>OCSF schema</strong> — industry-aligned canonical fields</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Raw preservation</strong> — original event stored, zero information loss</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Enrichment</strong> — GeoIP, WHOIS, threat intel correlation</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Schema versioning</strong> — handles evolution without breaking queries</div></div>
+                        </div>
+                        <div class="why-box"><strong>Why necessary:</strong> You can't correlate a Cisco log with a Windows log if they use different field names. Normalization makes cross-source threat detection possible.</div>
+                    </div>
+                </div>
+
+                <!-- L3 -->
+                <div class="layer-detail fade">
+                    <div class="layer-detail-header">
+                        <div class="layer-icon" style="background: rgba(167,139,250,0.1);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="18" rx="3"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="2" y1="15" x2="22" y2="15"/></svg>
+                        </div>
+                        <div class="meta">
+                            <div class="layer-num" style="color: var(--purple);">Layer 3</div>
+                            <div class="layer-title">Storage Tier</div>
+                            <div class="layer-subtitle">TimescaleDB with hot/warm/cold tiering</div>
+                            <span class="necessity-badge critical">● Critical — Persistence backbone</span>
+                        </div>
+                    </div>
+                    <div class="layer-detail-body">
+                        <p>PostgreSQL with TimescaleDB for time-series optimization. Bloom filter indexes for O(1) lookups. Auto-retention policies per compliance rules.</p>
+                        <div class="feature-grid">
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>TimescaleDB hypertables</strong> — auto time-based partitioning</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Bloom filters</strong> — O(1) existence checks for IP, hostname</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Hot/Warm/Cold</strong> — SSD → compressed → archived lifecycle</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Retention</strong> — auto-archival (CERT-In: 180 days)</div></div>
+                        </div>
+                        <div class="why-box"><strong>Why necessary:</strong> Logs are time-series data. Generic databases can't handle billion-row range queries. TimescaleDB gives SQL compatibility with time-series speed.</div>
+                    </div>
+                </div>
+
+                <!-- L4 -->
+                <div class="layer-detail fade">
+                    <div class="layer-detail-header">
+                        <div class="layer-icon" style="background: rgba(52,211,153,0.1);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+                        </div>
+                        <div class="meta">
+                            <div class="layer-num" style="color: var(--green);">Layer 4</div>
+                            <div class="layer-title">Detection &amp; Intelligence Engine</div>
+                            <div class="layer-subtitle">Ensemble ML models with MITRE ATT&CK mapping</div>
+                            <span class="necessity-badge high">● High — The brain of the system</span>
+                        </div>
+                    </div>
+                    <div class="layer-detail-body">
+                        <p>Three ML models learn normal baselines and detect anomalies. Each detection is scored (0–100) and mapped to MITRE ATT&CK techniques. CEP rules correlate multi-log attack patterns.</p>
+                        <div class="feature-grid">
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Isolation Forest</strong> — per-IP behavioral anomaly detection</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>LSTM Autoencoder</strong> — temporal sequence anomaly detection</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Random Forest</strong> — known attack pattern classification</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>MITRE mapping</strong> — every detection maps to technique ID</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>CEP engine</strong> — multi-log correlation rules (Sigma format)</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Ensemble voting</strong> — robust, low-false-positive detection</div></div>
+                        </div>
+                        <div class="why-box"><strong>Why necessary:</strong> Rule-based SIEMs only catch known attacks. ML learns "normal" and catches zero-days, insider threats, and slow-drip attacks that rules miss.</div>
+                    </div>
+                </div>
+
+                <!-- L4b -->
+                <div class="layer-detail fade" style="border-left: 3px dashed var(--green);">
+                    <div class="layer-detail-header">
+                        <div class="layer-icon" style="background: rgba(52,211,153,0.08);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        </div>
+                        <div class="meta">
+                            <div class="layer-num" style="color: var(--green);">Layer 4b</div>
+                            <div class="layer-title">Explainable AI (XAI)</div>
+                            <div class="layer-subtitle">Plain-English explanations for every ML decision</div>
+                            <span class="necessity-badge medium">● Medium — Trust accelerator</span>
+                        </div>
+                    </div>
+                    <div class="layer-detail-body">
+                        <p>Instead of "anomaly score: 0.87," admins see: <em>"Anomalous outbound traffic from 192.168.1.45 to known C2 IP. Isolation Forest flagged 3σ deviation. Mapped to MITRE T1071.001."</em></p>
+                        <div class="feature-grid">
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Feature importance</strong> — which fields contributed most</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Plain-English summaries</strong> — natural language alert explanations</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Confidence indicators</strong> — model certainty with reasoning</div></div>
+                        </div>
+                        <div class="why-box"><strong>Why necessary:</strong> Analysts won't trust black-box ML scores. XAI bridges model confidence and human understanding — without it, ML is a liability.</div>
+                    </div>
+                </div>
+
+                <!-- L5 -->
+                <div class="layer-detail fade">
+                    <div class="layer-detail-header">
+                        <div class="layer-icon" style="background: rgba(251,191,36,0.1);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                        </div>
+                        <div class="meta">
+                            <div class="layer-num" style="color: var(--orange);">Layer 5</div>
+                            <div class="layer-title">Blockchain Audit Trail</div>
+                            <div class="layer-subtitle">Merkle tree cryptographic integrity chain</div>
+                            <span class="necessity-badge high">● High — Legal &amp; compliance backbone</span>
+                        </div>
+                    </div>
+                    <div class="layer-detail-body">
+                        <p>Every batch of events is cryptographically hashed into a Merkle tree. Tamper with one entry → chain breaks → instant alert. Legally verifiable, immutable audit trails.</p>
+                        <div class="feature-grid">
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Merkle tree</strong> — O(log n) batch verification</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>SHA-256 hashing</strong> — per-event unique fingerprint</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>One-click verification</strong> — chain integrity status dashboard</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Compliance-ready</strong> — CERT-In, PCI-DSS, HIPAA</div></div>
+                        </div>
+                        <div class="why-box"><strong>Why necessary:</strong> CERT-In mandates and legal proceedings require provably untampered logs. Without cryptographic integrity, logs are just text files anyone can edit.</div>
+                    </div>
+                </div>
+
+                <!-- L6 -->
+                <div class="layer-detail fade">
+                    <div class="layer-detail-header">
+                        <div class="layer-icon" style="background: rgba(248,113,113,0.1);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                        </div>
+                        <div class="meta">
+                            <div class="layer-num" style="color: var(--red);">Layer 6</div>
+                            <div class="layer-title">Compliance &amp; Reporting</div>
+                            <div class="layer-subtitle">Pre-built templates for CERT-In, PCI-DSS, ISO 27001</div>
+                            <span class="necessity-badge high">● High — Why govt will buy this</span>
+                        </div>
+                    </div>
+                    <div class="layer-detail-body">
+                        <p>One-click audit reports. Auto-enforced retention policies. CERT-In compliance is provable, not aspirational.</p>
+                        <div class="feature-grid">
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>CERT-In template</strong> — maps every requirement to ULFP</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Multi-standard</strong> — PCI-DSS, ISO 27001, SOC 2, HIPAA</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Auto-reports</strong> — PDF/CSV export, auditor-ready</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Retention engine</strong> — 180-day, 1-year, 7-year policies</div></div>
+                        </div>
+                        <div class="why-box"><strong>Why necessary:</strong> CERT-In's 2022 directive mandates 180-day retention and incident reporting for every Indian organization. Most teams handle compliance with spreadsheets.</div>
+                    </div>
+                </div>
+
+                <!-- L7 -->
+                <div class="layer-detail fade">
+                    <div class="layer-detail-header">
+                        <div class="layer-icon" style="background: rgba(244,114,182,0.1);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#f472b6" stroke-width="2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        </div>
+                        <div class="meta">
+                            <div class="layer-num" style="color: var(--pink);">Layer 7</div>
+                            <div class="layer-title">Proactive Defense (SOAR-lite)</div>
+                            <div class="layer-subtitle">Auto-mitigation rules with webhook integrations</div>
+                            <span class="necessity-badge medium">● Medium — Action layer</span>
+                        </div>
+                    </div>
+                    <div class="layer-detail-body">
+                        <p>Detection without response is just expensive logging. This closes the loop — turning insights into automated action.</p>
+                        <div class="feature-grid">
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Sigma rules</strong> — industry-standard, portable detection rules</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Auto-mitigation</strong> — IP throttle, account lockout, traffic reroute</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Webhooks</strong> — push to Jira, ServiceNow, Slack, firewalls</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Incident timeline</strong> — auto-reconstruct attack chains</div></div>
+                        </div>
+                        <div class="why-box"><strong>Why necessary:</strong> Mean time to response drops from hours to seconds. The demo "wow" moment: <em>"Watch this attack get auto-mitigated in real time."</em></div>
+                    </div>
+                </div>
+
+                <!-- L8 -->
+                <div class="layer-detail fade">
+                    <div class="layer-detail-header">
+                        <div class="layer-icon" style="background: rgba(45,212,191,0.1);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                        </div>
+                        <div class="meta">
+                            <div class="layer-num" style="color: var(--teal);">Layer 8</div>
+                            <div class="layer-title">Dashboard &amp; Visualization</div>
+                            <div class="layer-subtitle">Real-time threat map, MITRE grid, role-based views</div>
+                            <span class="necessity-badge high">● High — Demo centerpiece</span>
+                        </div>
+                    </div>
+                    <div class="layer-detail-body">
+                        <p>What judges see. What SOC analysts use 8 hours a day. Instant situational awareness across the entire enterprise.</p>
+                        <div class="feature-grid">
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Threat map</strong> — geo-located attacks on interactive world map</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>MITRE matrix</strong> — visual grid of active attack techniques</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Role views</strong> — SOC Analyst, CISO, Auditor dashboards</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Query builder</strong> — SQL-like interface for threat hunting</div></div>
+                        </div>
+                        <div class="why-box"><strong>Why necessary:</strong> The difference between "we have logs" and "we understand our threat landscape." This makes the entire system tangible.</div>
+                    </div>
+                </div>
+
+                <!-- L9 -->
+                <div class="layer-detail fade">
+                    <div class="layer-detail-header">
+                        <div class="layer-icon" style="background: rgba(52,211,153,0.1);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        </div>
+                        <div class="meta">
+                            <div class="layer-num" style="color: var(--green);">Layer 9</div>
+                            <div class="layer-title">Deployment &amp; Operations</div>
+                            <div class="layer-subtitle">Docker, Kubernetes, air-gapped, multi-tenant</div>
+                            <span class="necessity-badge critical">● Critical — Production readiness</span>
+                        </div>
+                    </div>
+                    <div class="layer-detail-body">
+                        <p>A tool that can't be deployed is just a science project. Works on a laptop, a government server, or a Kubernetes cluster.</p>
+                        <div class="feature-grid">
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Docker Compose</strong> — <code>docker-compose up</code> in under 5 min</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Helm charts</strong> — Kubernetes production scaling</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Air-gapped</strong> — offline installer, all deps bundled</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Multi-tenant</strong> — one instance, multiple agencies</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>HA ready</strong> — replication, failover, disaster recovery</div></div>
+                            <div class="feature-item"><span class="check">✓</span><div class="text"><strong>Self-monitoring</strong> — platform monitors its own health</div></div>
+                        </div>
+                        <div class="why-box"><strong>Why necessary:</strong> Indian govt networks are often air-gapped. Must work offline, be portable, and scale from laptop to national deployment.</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <!-- ===== DATA FLOW ===== -->
+    <section id="flow">
+        <div class="container">
+            <div class="section-tag">Data Flow</div>
+            <h2>How a Log Becomes <span class="gradient">Intelligence</span></h2>
+            <p style="max-width: 600px; margin-bottom: 32px;">Follow a single event from ingestion to actionable intelligence. Every step adds value.</p>
+
+            <div class="flow-wrap">
+                <div class="flow-steps">
+                    <div class="flow-step">
+                        <div class="flow-icon" style="border-color: var(--cyan);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                        </div>
+                        <div class="flow-label" style="color: var(--cyan);">Ingest</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="flow-icon" style="border-color: var(--blue);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#6c8cff" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        </div>
+                        <div class="flow-label" style="color: var(--blue);">Parse</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="flow-icon" style="border-color: var(--purple);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                        </div>
+                        <div class="flow-label" style="color: var(--purple);">Normalize</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="flow-icon" style="border-color: var(--green);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/></svg>
+                        </div>
+                        <div class="flow-label" style="color: var(--green);">Detect</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="flow-icon" style="border-color: var(--orange);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        </div>
+                        <div class="flow-label" style="color: var(--orange);">Score</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="flow-icon" style="border-color: var(--red);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                        </div>
+                        <div class="flow-label" style="color: var(--red);">Audit</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="flow-icon" style="border-color: var(--pink);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#f472b6" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                        </div>
+                        <div class="flow-label" style="color: var(--pink);">Alert</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-step">
+                        <div class="flow-icon" style="border-color: var(--teal);">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                        </div>
+                        <div class="flow-label" style="color: var(--teal);">Visualize</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Example -->
+            <div class="card" style="margin-top: 24px;">
+                <div style="font-family: var(--mono); font-size: 0.7rem; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px;">Example — Cisco ASA Firewall Log</div>
+                <div style="background: #0d1117; border-radius: 8px; padding: 20px; font-family: var(--mono); font-size: 0.78rem; line-height: 1.9; overflow-x: auto; color: #e6edf3;">
+<span style="color:#8b949e;">// 1. RAW — Syslog arrives</span>
+<span style="color:#a5d6ff;">"&lt;134&gt;Aug 23 fw-core-01 %ASA-4-106023: Deny tcp src outside:203.0.113.42/52341 dst inside:10.0.1.5/443"</span>
+
+<span style="color:#8b949e;">// 2. NORMALIZED — Unified schema</span>
+{ <span style="color:#a5d6ff;">"source.ip"</span>: <span style="color:#a5d6ff;">"203.0.113.42"</span>, <span style="color:#a5d6ff;">"dest.port"</span>: <span style="color:#79c0ff;">443</span>, <span style="color:#a5d6ff;">"event.action"</span>: <span style="color:#a5d6ff;">"denied"</span> }
+
+<span style="color:#8b949e;">// 3. ENRICHED — GeoIP → Moscow, Russia</span>
+<span style="color:#8b949e;">// 4. ML — Isolation Forest: 10x normal deny rate → score: 78/100</span>
+<span style="color:#8b949e;">// 5. MITRE — T1190 (Exploit Public-Facing Application)</span>
+<span style="color:#8b949e;">// 6. XAI — "203.0.113.42 from Moscow attempting 443. 3σ deviation in deny rate."</span>
+<span style="color:#8b949e;">// 7. AUDIT — Hashed and chained in Merkle tree</span>
+<span style="color:#8b949e;">// 8. ALERT → SOC dashboard + firewall API IP block</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <!-- ===== TECH STACK ===== -->
+    <section id="stack">
+        <div class="container">
+            <div class="section-tag">Technology</div>
+            <h2>Built on <span class="gradient">Battle-Tested</span> Stack</h2>
+            <p style="max-width: 600px; margin-bottom: 32px;">Every choice is deliberate — performance, gov deployment, and maintainability.</p>
+
+            <div class="grid-3">
+                <div class="card fade">
+                    <div class="card-icon" style="background: rgba(0,212,255,0.08);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2" stroke-linecap="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    </div>
+                    <h3>Backend</h3>
+                    <div style="margin-top: 12px;">
+                        <span class="tag">Python 3.11+</span><span class="tag">FastAPI</span><span class="tag">Async</span><span class="tag">Pydantic v2</span>
+                    </div>
+                </div>
+                <div class="card fade">
+                    <div class="card-icon" style="background: rgba(167,139,250,0.08);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                    </div>
+                    <h3>Storage</h3>
+                    <div style="margin-top: 12px;">
+                        <span class="tag">PostgreSQL 16</span><span class="tag">TimescaleDB</span><span class="tag">SQLAlchemy</span><span class="tag">Redis</span>
+                    </div>
+                </div>
+                <div class="card fade">
+                    <div class="card-icon" style="background: rgba(52,211,153,0.08);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M20.66 8A10 10 0 0 0 14 2v6h6.66z" opacity="0.5"/></svg>
+                    </div>
+                    <h3>Machine Learning</h3>
+                    <div style="margin-top: 12px;">
+                        <span class="tag">scikit-learn</span><span class="tag">PyTorch</span><span class="tag">SHAP</span><span class="tag">Isolation Forest</span>
+                    </div>
+                </div>
+                <div class="card fade">
+                    <div class="card-icon" style="background: rgba(251,191,36,0.08);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    </div>
+                    <h3>Blockchain</h3>
+                    <div style="margin-top: 12px;">
+                        <span class="tag">Merkle Tree</span><span class="tag">SHA-256</span><span class="tag">Pure Python</span>
+                    </div>
+                </div>
+                <div class="card fade">
+                    <div class="card-icon" style="background: rgba(248,113,113,0.08);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                    <h3>Deployment</h3>
+                    <div style="margin-top: 12px;">
+                        <span class="tag">Docker</span><span class="tag">Compose</span><span class="tag">Helm</span><span class="tag">Kubernetes</span>
+                    </div>
+                </div>
+                <div class="card fade">
+                    <div class="card-icon" style="background: rgba(45,212,191,0.08);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    </div>
+                    <h3>Frontend</h3>
+                    <div style="margin-top: 12px;">
+                        <span class="tag">React</span><span class="tag">D3.js</span><span class="tag">WebSocket</span><span class="tag">Tailwind</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <!-- ===== PRICING ===== -->
+    <section id="pricing">
+        <div class="container">
+            <div class="section-tag">Commercial</div>
+            <h2>How This <span class="gradient">Makes Money</span></h2>
+            <p style="max-width: 600px; margin-bottom: 32px;">$12B SIEM market, 11.5% CAGR. Indian govt mandated to deploy SOC infrastructure. ULFP fills the gap.</p>
+
+            <div class="grid-3">
+                <div class="price-card fade" style="border-top: 3px solid var(--green);">
+                    <div class="tier" style="color: var(--green);">Community</div>
+                    <div class="price" style="color: var(--green);">Free</div>
+                    <div class="period">Open Source · MIT License</div>
+                    <ul>
+                        <li>Core ingestion + normalization</li>
+                        <li>Basic dashboard</li>
+                        <li>Self-hosted deployment</li>
+                        <li>Best for: Startups, colleges</li>
+                    </ul>
+                </div>
+                <div class="price-card fade" style="border-top: 3px solid var(--blue);">
+                    <div class="tier" style="color: var(--blue);">Professional</div>
+                    <div class="price" style="color: var(--blue);">₹5–15L<span style="font-size: 0.85rem; font-weight: 400;">/yr</span></div>
+                    <div class="period">Per department / agency</div>
+                    <ul>
+                        <li>ML anomaly detection</li>
+                        <li>Compliance reports</li>
+                        <li>XAI explanations</li>
+                        <li>Email support + SLA</li>
+                        <li>Best for: PSUs, state govt</li>
+                    </ul>
+                </div>
+                <div class="price-card fade" style="border-top: 3px solid var(--purple);">
+                    <div class="tier" style="color: var(--purple);">Enterprise</div>
+                    <div class="price" style="color: var(--purple);">₹25–75L<span style="font-size: 0.85rem; font-weight: 400;">/yr</span></div>
+                    <div class="period">Full platform + on-site support</div>
+                    <ul>
+                        <li>Full SOAR integration</li>
+                        <li>Multi-tenant architecture</li>
+                        <li>Air-gapped deployment</li>
+                        <li>Dedicated support engineer</li>
+                        <li>Best for: Central govt, defense</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card fade" style="margin-top: 24px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px;">
+                    <div>
+                        <h3 style="color: var(--orange); margin-bottom: 16px;">Go-to-Market Channels</h3>
+                        <div class="compare-row"><span style="color: var(--cyan); font-weight: 600; min-width: 140px;">GEM Portal</span> Direct govt procurement</div>
+                        <div class="compare-row"><span style="color: var(--blue); font-weight: 600; min-width: 140px;">MeitY</span> Approved vendor status</div>
+                        <div class="compare-row"><span style="color: var(--purple); font-weight: 600; min-width: 140px;">CERT-In</span> Recommended tool listing</div>
+                        <div class="compare-row"><span style="color: var(--green); font-weight: 600; min-width: 140px;">Smart Cities</span> Each needs a SOC</div>
+                        <div class="compare-row"><span style="color: var(--pink); font-weight: 600; min-width: 140px;">Defence</span> Air-gapped + Made-in-India</div>
+                    </div>
+                    <div>
+                        <h3 style="color: var(--green); margin-bottom: 16px;">vs. Splunk</h3>
+                        <div class="compare-row"><span class="vs-win">ULFP</span> 10–50x cheaper</div>
+                        <div class="compare-row"><span class="vs-win">ULFP</span> Made in India (trusted source)</div>
+                        <div class="compare-row"><span class="vs-win">ULFP</span> Air-gappable (no cloud)</div>
+                        <div class="compare-row"><span class="vs-win">ULFP</span> CERT-In native (not bolted on)</div>
+                        <div class="compare-row"><span class="vs-win">ULFP</span> Open source (auditable)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <!-- ===== SPRINT ===== -->
+    <section id="sprint">
+        <div class="container">
+            <div class="section-tag">3-Day Sprint</div>
+            <h2>Build <span class="gradient">Timeline</span></h2>
+            <p style="max-width: 600px; margin-bottom: 32px;">Aggressive but achievable. Agent runs overnight to maximize output.</p>
+
+            <div class="grid-3">
+                <div class="day-card fade" style="border-top: 3px solid var(--cyan);">
+                    <div class="day-tag" style="color: var(--cyan);">Day 1 — Foundation</div>
+                    <h3>Core Pipeline</h3>
+                    <ul class="task-list">
+                        <li class="task-item">
+                            <div class="task-dot" style="background: var(--cyan);"></div>
+                            <div><div class="task-title">Project scaffold</div><div class="task-desc">FastAPI, DB schema, Docker, structure</div></div>
+                        </li>
+                        <li class="task-item">
+                            <div class="task-dot" style="background: var(--cyan);"></div>
+                            <div><div class="task-title">Ingestion gateway</div><div class="task-desc">REST + Syslog + auto-detection</div></div>
+                        </li>
+                        <li class="task-item">
+                            <div class="task-dot" style="background: var(--cyan);"></div>
+                            <div><div class="task-title">Normalization engine</div><div class="task-desc">OCSF schema, 5+ parsers</div></div>
+                        </li>
+                        <li class="task-item">
+                            <div class="task-dot" style="background: var(--green);"></div>
+                            <div><div class="task-title">Overnight agent</div><div class="task-desc">Remaining parsers, enrichment, tests</div></div>
+                        </li>
+                    </ul>
+                </div>
+                <div class="day-card fade" style="border-top: 3px solid var(--green);">
+                    <div class="day-tag" style="color: var(--green);">Day 2 — Intelligence</div>
+                    <h3>ML + Blockchain + XAI</h3>
+                    <ul class="task-list">
+                        <li class="task-item">
+                            <div class="task-dot" style="background: var(--green);"></div>
+                            <div><div class="task-title">ML pipeline</div><div class="task-desc">Isolation Forest, LSTM, ensemble</div></div>
+                        </li>
+                        <li class="task-item">
+                            <div class="task-dot" style="background: var(--green);"></div>
+                            <div><div class="task-title">Threat scoring + XAI</div><div class="task-desc">0-100 score, MITRE, explanations</div></div>
+                        </li>
+                        <li class="task-item">
+                            <div class="task-dot" style="background: var(--green);"></div>
+                            <div><div class="task-title">Blockchain audit</div><div class="task-desc">Merkle tree, hash chain, verify API</div></div>
+                        </li>
+                        <li class="task-item">
+                            <div class="task-dot" style="background: var(--green);"></div>
+                            <div><div class="task-title">Overnight agent</div><div class="task-desc">Compliance, rules engine, test data</div></div>
+                        </li>
+                    </ul>
+                </div>
+                <div class="day-card fade" style="border-top: 3px solid var(--purple);">
+                    <div class="day-tag" style="color: var(--purple);">Day 3 — Polish</div>
+                    <h3>Dashboard + Demo</h3>
+                    <ul class="task-list">
+                        <li class="task-item">
+                            <div class="task-dot" style="background: var(--purple);"></div>
+                            <div><div class="task-title">Dashboard</div><div class="task-desc">Threat map, MITRE grid, views</div></div>
+                        </li>
+                        <li class="task-item">
+                            <div class="task-dot" style="background: var(--purple);"></div>
+                            <div><div class="task-title">Docker + deploy</div><div class="task-desc">One-click setup, air-gap prep</div></div>
+                        </li>
+                        <li class="task-item">
+                            <div class="task-dot" style="background: var(--purple);"></div>
+                            <div><div class="task-title">Demo polish</div><div class="task-desc">Sample data, README, arch doc</div></div>
+                        </li>
+                        <li class="task-item">
+                            <div class="task-dot" style="background: var(--orange);"></div>
+                            <div><div class="task-title">Demo video</div><div class="task-desc">2-min video + 5-slide presentation</div></div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="sep"></div>
+
+    <!-- ===== DELIVERABLES ===== -->
+    <section id="deliverables">
+        <div class="container">
+            <div class="section-tag">Submission</div>
+            <h2>What We <span class="gradient">Submit</span></h2>
+
+            <div class="grid-2" style="margin-top: 32px;">
+                <div class="card fade">
+                    <h3 style="color: var(--cyan); margin-bottom: 16px;">Submission Checklist</h3>
+                    <div class="compare-row"><span style="color: var(--green); font-size: 1.1rem;">✓</span><strong>Source Code</strong> — GitHub repo with full codebase</div>
+                    <div class="compare-row"><span style="color: var(--green); font-size: 1.1rem;">✓</span><strong>README + Setup</strong> — docker-compose one-click setup</div>
+                    <div class="compare-row"><span style="color: var(--green); font-size: 1.1rem;">✓</span><strong>Architecture Doc</strong> — Max 2 pages</div>
+                    <div class="compare-row"><span style="color: var(--green); font-size: 1.1rem;">✓</span><strong>Demo Video</strong> — Max 2 minutes</div>
+                    <div class="compare-row"><span style="color: var(--green); font-size: 1.1rem;">✓</span><strong>Presentation</strong> — Max 5 slides</div>
+                </div>
+                <div class="card fade">
+                    <h3 style="color: var(--orange); margin-bottom: 16px;">Why This Wins SIH</h3>
+                    <div class="compare-row"><span style="color: var(--green);">✅</span><strong>Working prototype</strong> — live, runnable system</div>
+                    <div class="compare-row"><span style="color: var(--green);">✅</span><strong>Technical depth</strong> — 9 layers, 3 ML, blockchain, XAI</div>
+                    <div class="compare-row"><span style="color: var(--green);">✅</span><strong>Real problem</strong> — CERT-In mandate, govt gap</div>
+                    <div class="compare-row"><span style="color: var(--green);">✅</span><strong>Commercial path</strong> — clear ₹ Cr revenue</div>
+                    <div class="compare-row"><span style="color: var(--green);">✅</span><strong>Made in India</strong> — govt procurement directive</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <p>⟨ULPF⟩ — Universal Log Pre-processing Framework · SIH 2026</p>
+        </div>
+    </footer>
+
+    <script>
+        // Scroll fade-in
+        const obs = new IntersectionObserver(entries => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('vis'); });
+        }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+        document.querySelectorAll('.fade').forEach(el => obs.observe(el));
+
+        // Smooth scroll
+        document.querySelectorAll('nav a[href^="#"]').forEach(a => {
+            a.addEventListener('click', e => {
+                e.preventDefault();
+                document.querySelector(a.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+    </script>
+</body>
+</html>
